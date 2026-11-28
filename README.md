@@ -82,6 +82,10 @@ Per question family at 3,000 steps:
 
 Pending: SmolVLA (fp32 master) long-budget runs - published when they finish.
 
+## Licence
+
+Code and documentation: Apache-2.0 (`LICENSE`, `NOTICE`). Third-party licences: THIRD_PARTY.md, licenses/.
+
 ## Run
 
 ```bash

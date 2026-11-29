@@ -6,6 +6,22 @@ Part of the *Physical AI* reference series of the **Statera Working Group** (PAI
 
 Repositories: [Policy_Diffusion_DiffusionPolicy](https://github.com/Statera-Workshop/Policy_Diffusion_DiffusionPolicy), [Policy_Chunking_ACT](https://github.com/Statera-Workshop/Policy_Chunking_ACT), [VLM_EncoderDecoder_Florence2](https://github.com/Statera-Workshop/VLM_EncoderDecoder_Florence2), [VLM_Decoder_SmolVLM2](https://github.com/Statera-Workshop/VLM_Decoder_SmolVLM2), [VLM_Decoder_Qwen3_5](https://github.com/Statera-Workshop/VLM_Decoder_Qwen3_5), [Dataset_Synthetic_VLM_VLA](https://github.com/Statera-Workshop/Dataset_Synthetic_VLM_VLA).
 
+## Convergence findings
+
+- **SoC-VQA: every model converges** (3 seeds); ranking at 3,000 steps: Florence-2 Large 0.932 > Florence-2 Base 0.876 > SmolVLM2-500M 0.856 > Qwen3.5-2B 0.855 > SmolVLM2-256M 0.831 > Qwen3.5-0.8B 0.824.
+- **Zero-shot ability does not predict the fine-tuned level**: Florence-2 starts near zero (0.025) and ends highest; the models with the best zero-shot score gain the least (Delta column).
+- **Relational questions remain the hard part**: non-relational minus relational = 0.084 - 0.168 for all models; *nearest* and *farthest* are the weakest families.
+- **PushT: Diffusion Policy converges** (40.0 % success, max coverage 0.87 at 60000 steps, 200 episodes); ACT's loss converges but its success stays near zero.
+- **SoC-Reach: the language-free policies stay at or below chance** on the instructed object and cannot follow a swapped instruction; the language-conditioned SmolVLA results are published with the SmolVLA repository.
+
+## Integrity findings
+
+- **LeRobot SmolVLA trains part of its action expert in bf16 without an fp32 master copy.** T5: 33 trainable tensors (the expert's RMSNorm weights, dtype bf16) receive non-zero gradients (norm 5.7e-03 - 4.4e-01) but do not change after an AdamW step: near 1.0 the bf16 spacing (2^-7) is larger than the update, so it rounds away on every step. Keeping an fp32 copy of the trainable non-fp32 parameters (`code/train_lerobot_fp32.py`) makes T5 pass (PASS); all SmolVLA training here uses it.
+- **The same happens to any full fine-tune held in bf16**: Florence-2 Base with bf16 weights leaves 92 tensors unchanged (T5). Full fine-tunes here keep fp32 master weights with bf16 autocast.
+- **ACT: 3 tensors of the first decoder layer's self-attention get exactly zero gradient** (self_attn.in_proj_weight, out_proj.weight, norm1.weight): the decoder queries start at zero, so that attention's output does not depend on them. T5 classifies them as structural, not as a defect.
+- **Training SmolVLA from `lerobot/smolvla_base` keeps the pretrained input declaration** (6-D state, three cameras) in every checkpoint although the run used the dataset's features (2-D state, one camera; `empty_cameras=0`, so the missing cameras are never padded). `lerobot-eval` then refuses the checkpoint; `code/fix_smolvla_ckpt.py` rewrites only the declaration (weights untouched).
+- **Offline loss is not a convergence measure for the generative policies.** Diffusion Policy and SmolVLA reach their minimum held-out loss early and rise afterwards while closed-loop success keeps improving.
+
 ## Setup
 
 Ubuntu, one RTX 4070 Laptop GPU (8 GB), Python 3.12, PyTorch 2.10+, LeRobot 0.7.0, transformers 5.22 (exact versions in `code/requirements.lock.txt`). Every job runs from a pause-safe single-GPU queue (`code/vq.sh`).
@@ -18,24 +34,16 @@ Ubuntu, one RTX 4070 Laptop GPU (8 GB), Python 3.12, PyTorch 2.10+, LeRobot 0.7.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `act_pusht_v2` | **PASS** | PASS | PASS | INFO | PASS | PASS | PASS | PASS | INFO | PASS | - | PASS | PASS | 0.972 | - | 3 params with exactly zero gradient (structural) |
 | `diffusion_pusht_v3` | **PASS** | PASS | PASS | INFO | PASS | PASS | PASS | PASS | INFO | PASS | - | PASS | PASS | 4.931 | - |  |
-| `smolvla_base_pusht_v3` | **FAIL** | PASS | PASS | PASS | PASS | PASS | FAIL | PASS | INFO | PASS | - | PASS | PASS | 2.213 | - | 33 lost updates (torch.bfloat16, torch.float32) |
-| `smolvla_vlm_pusht_v3` | **FAIL** | PASS | PASS | INFO | PASS | PASS | FAIL | PASS | INFO | PASS | - | PASS | PASS | 1.984 | - | 33 lost updates (torch.bfloat16, torch.float32) |
-| `smolvla_vlm_pusht_fp32n` | **PASS** | PASS | PASS | INFO | PASS | PASS | PASS | PASS | INFO | PASS | - | PASS | PASS | 2.748 | - | fp32 master for 129 params |
-| `florence2_base_v2` | **FAIL** | PASS | PASS | PASS | PASS | PASS | FAIL | PASS | PASS | PASS | PASS | - | PASS | 4.682 | 0.0 |  |
+| `smolvla_base_pusht_v3` | **FAIL** | PASS | PASS | PASS | PASS | PASS | FAIL | PASS | INFO | PASS | - | PASS | PASS | 2.213 | - | 33 lost updates (torch.bfloat16, torch.float32); official LeRobot SmolVLA from lerobot/smolvla_base (finding 1) |
+| `smolvla_vlm_pusht_v3` | **FAIL** | PASS | PASS | INFO | PASS | PASS | FAIL | PASS | INFO | PASS | - | PASS | PASS | 1.984 | - | 33 lost updates (torch.bfloat16, torch.float32); official LeRobot SmolVLA, VLM-only init (finding 1) |
+| `smolvla_vlm_pusht_fp32n` | **PASS** | PASS | PASS | INFO | PASS | PASS | PASS | PASS | INFO | PASS | - | PASS | PASS | 2.748 | - | same test with an fp32 master copy of 129 bf16 trainable params |
+| `florence2_base_v2` | **FAIL** | PASS | PASS | PASS | PASS | PASS | FAIL | PASS | PASS | PASS | PASS | - | PASS | 4.682 | 0.0 | full fine-tune with bf16 weights - kept as evidence: T5 leaves tensors unchanged (finding 2); v4 = fp32 master |
 | `florence2_base_v4` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 6.682 | 0.0 |  |
 | `florence2_large_v5` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 2.312 | 0.057 |  |
 | `smolvlm2_256m_v3` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 4.792 | 0.329 |  |
 | `smolvlm2_500m_v2` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 1.498 | 0.514 |  |
 | `qwen35_08b_v3` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 2.647 | 0.543 |  |
 | `qwen35_2b_v3` | **PASS** | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | - | PASS | 4.756 | 0.671 |  |
-
-## Integrity findings
-
-- **LeRobot SmolVLA trains part of its action expert in bf16 without an fp32 master copy.** T5: 33 trainable tensors (the expert's RMSNorm weights, dtype bf16) receive non-zero gradients (norm 5.7e-03 - 4.4e-01) but do not change after an AdamW step: near 1.0 the bf16 spacing (2^-7) is larger than the update, so it rounds away on every step. Keeping an fp32 copy of the trainable non-fp32 parameters (`code/train_lerobot_fp32.py`) makes T5 pass (PASS); all SmolVLA training here uses it.
-- **The same happens to any full fine-tune held in bf16**: Florence-2 Base with bf16 weights leaves 92 tensors unchanged (T5). Full fine-tunes here keep fp32 master weights with bf16 autocast.
-- **ACT: 3 tensors of the first decoder layer's self-attention get exactly zero gradient** (self_attn.in_proj_weight, out_proj.weight, norm1.weight): the decoder queries start at zero, so that attention's output does not depend on them. T5 classifies them as structural, not as a defect.
-- **Training SmolVLA from `lerobot/smolvla_base` keeps the pretrained input declaration** (6-D state, three cameras) in every checkpoint although the run used the dataset's features (2-D state, one camera; `empty_cameras=0`, so the missing cameras are never padded). `lerobot-eval` then refuses the checkpoint; `code/fix_smolvla_ckpt.py` rewrites only the declaration (weights untouched).
-- **Offline loss is not a convergence measure for the generative policies.** Diffusion Policy and SmolVLA reach their minimum held-out loss early and rise afterwards while closed-loop success keeps improving.
 
 ## SoC-VQA convergence (mean of seeds; range in brackets)
 
@@ -66,6 +74,7 @@ Per question family at 3,000 steps:
 | `pusht_act` | 20000 | 2 | 0.0% (0.0) | 50 | 0.383 (0.006) | 1.0 (6000) | 0.427 (14000) -> 0.437 |
 | `pusht_act` (n8) | 20000 | 2 | 1.0% (2.0) | 50 | 0.402 (0.010) | 6.0 (16000) | 0.427 (14000) -> 0.437 |
 | `pusht_diffusion` | 20000 | 2 | 36.0% (4.0) | 50 | 0.874 (0.029) | 36.0 (20000) | 0.042 (3500) -> 0.142 |
+| `pusht_diffusion_60k` | 60000 | 2 | 40.0% (5.0) | 200 | 0.873 (0.018) | 46.0 (57500) | 0.043 (4500) -> 0.257 |
 
 ## SoC-Reach language grounding
 

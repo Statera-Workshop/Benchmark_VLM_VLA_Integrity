@@ -20,6 +20,7 @@ ap.add_argument("--overfit_steps", type=int, default=400)
 ap.add_argument("--overfit_lr", type=float, default=1e-4)
 ap.add_argument("--bf16", action="store_true", help="autocast bf16 for forward/backward")
 ap.add_argument("--rename", default=None, help='JSON dataset->policy key map, e.g. {"observation.image": "observation.images.camera1"}')
+ap.add_argument("--cast_bf16", action="store_true", help="cast the whole policy to bf16 after loading (combine with --fp32_trainable)")
 ap.add_argument("--fp32_trainable", action="store_true", help="[diagnostic] keep an fp32 copy of bf16 trainable params")
 ap.add_argument("--set", nargs="*", default=[], help="config overrides key=value (python literal)")
 ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -91,6 +92,9 @@ try:
     RMAP = json.loads(A.rename) if A.rename else None
     policy = make_policy(cfg, ds_meta=meta, rename_map=RMAP)
     policy.to(dev)
+    if A.cast_bf16:
+        policy.to(torch.bfloat16)
+        R["cast_bf16"] = True
     if A.fp32_trainable:
         cast = [n for n, p in policy.named_parameters() if p.requires_grad and p.dtype != torch.float32]
         for n, p in policy.named_parameters():
@@ -106,10 +110,21 @@ try:
         f = os.path.join(A.path, "model.safetensors") if os.path.isdir(A.path) else hf_hub_download(A.path, "model.safetensors")
         with safe_open(f, "pt") as sf:
             saved = set(sf.keys())
+            shapes = {k: sf.get_slice(k).get_shape() for k in saved}
+        # apply the policy's own key remapping (e.g. X-VLA: vendored Florence-2 layout -> transformers layout)
+        mod = sys.modules.get(type(policy).__module__)
+        remapped = False
+        if mod is not None and hasattr(mod, "_is_vendored_florence_state_dict"):
+            d = {k: torch.empty(shapes[k], device="meta") for k in saved}     # real shapes, no memory
+            if mod._is_vendored_florence_state_dict(d):
+                saved = set(mod._remap_vendored_florence_state_dict(d).keys()); remapped = True
+            for a_, b_ in (("model.vlm.language_model.shared.weight", "model.vlm.language_model.encoder.embed_tokens.weight"),):
+                if a_ in saved and b_ not in saved: saved.add(b_)
+                elif b_ in saved and a_ not in saved: saved.add(a_)
         h = hashlib.sha256(open(f, "rb").read()).hexdigest()
         model_keys = set(policy.state_dict().keys())
         missing, unexpected = sorted(model_keys - saved), sorted(saved - model_keys)
-        rec("T2_strict_load", "PASS" if not missing and not unexpected else "FAIL", sha256=h,
+        rec("T2_strict_load", "PASS" if not missing and not unexpected else "FAIL", sha256=h, key_remap=remapped,
             n_missing=len(missing), n_unexpected=len(unexpected), missing=missing[:30], unexpected=unexpected[:30],
             params_total=n_total, params_trainable=n_train)
     else:

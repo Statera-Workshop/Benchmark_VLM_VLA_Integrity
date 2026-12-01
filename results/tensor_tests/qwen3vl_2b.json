@@ -1,0 +1,177 @@
+{
+ "name": "qwen3vl_2b",
+ "model": "Qwen/Qwen3-VL-2B-Instruct",
+ "args": {
+  "name": "qwen3vl_2b",
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "mode": "lora",
+  "batch": 1,
+  "gc": true,
+  "img": 384,
+  "overfit_steps": 300,
+  "overfit_lr": null,
+  "zs": 70,
+  "no_cpu_ref": false,
+  "out": "~/VLA_Wave1/tensor_tests"
+ },
+ "items": {
+  "T0_env": {
+   "status": "PASS",
+   "python": "3.12.16",
+   "torch": "2.15.0+cu132",
+   "transformers": "5.22.2",
+   "cuda": true,
+   "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  "T1_provenance": {
+   "status": "PASS",
+   "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+   "license": "apache-2.0",
+   "safetensors": {
+    "model.safetensors": "7de1838c87a5349b"
+   }
+  },
+  "T2_strict_load": {
+   "status": "PASS",
+   "n_missing": 0,
+   "n_unexpected": 0,
+   "n_mismatched": 0,
+   "missing": [],
+   "unexpected": [],
+   "params_total": 2127532032,
+   "model_type": "qwen3_vl"
+  },
+  "T3_shape": {
+   "status": "PASS",
+   "logits": [
+    1,
+    167,
+    151936
+   ],
+   "dtype": "torch.bfloat16",
+   "encoder_decoder": false,
+   "prompt_prefix_stable": true
+  },
+  "T4_numeric": {
+   "status": "PASS",
+   "loss": 4.4132,
+   "ln_V": 11.931
+  },
+  "T6_consistency": {
+   "status": "PASS",
+   "repeat_max_diff": 0.0,
+   "batch_vs_single_max_diff": 0.0,
+   "same_argmax": true,
+   "note": "bf16 logits (~|30|): padding diff tolerance 1.0 and identical argmax"
+  },
+  "Z0_zeroshot": {
+   "status": "INFO",
+   "exact_match": 0.686,
+   "n": 70,
+   "per_family": {
+    "count": 0.6,
+    "exist": 1.0,
+    "color": 0.8,
+    "shape": 0.4,
+    "leftright": 0.9,
+    "nearest": 0.5,
+    "farthest": 0.6
+   },
+   "example": [
+    " green",
+    " circle"
+   ]
+  },
+  "T7_reference": {
+   "status": "PASS",
+   "token_agreement": 1.0,
+   "gpu": [
+    "2",
+    " no"
+   ],
+   "cpu": [
+    "2",
+    " no"
+   ]
+  },
+  "T5_update": {
+   "status": "PASS",
+   "mode": "lora",
+   "params_trainable": 17432576,
+   "n_unchanged": 0,
+   "n_zero_grad_structural": 0,
+   "zero_grad": [],
+   "n_lost_update": 0,
+   "lost_update": [],
+   "n_frozen_changed": 0,
+   "trainable_dtypes": [
+    "torch.float32"
+   ]
+  },
+  "T8_resource": {
+   "status": "PASS",
+   "infer_latency_ms": 64.3,
+   "infer_peak_GiB": 4.507,
+   "train_peak_GiB": 4.468,
+   "batch": 1,
+   "gc": true
+  },
+  "T9_ckpt_restore": {
+   "status": "PASS",
+   "restored_max_diff": 0.0,
+   "perturbed_max_diff": 12.3672,
+   "file_MB": 66.6
+  },
+  "G4_overfit": {
+   "status": "PASS",
+   "first8": 1.9284,
+   "last8": 0.0,
+   "train_exact_match": 1.0,
+   "steps": 300,
+   "lr": 0.0002,
+   "curve": [
+    1.5438,
+    0.4631,
+    0.0023,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "examples": [
+    [
+     "0",
+     "0"
+    ],
+    [
+     "no",
+     "no"
+    ],
+    [
+     "blue",
+     "blue"
+    ],
+    [
+     "circle",
+     "circle"
+    ],
+    [
+     "right",
+     "right"
+    ],
+    [
+     "gray",
+     "gray"
+    ]
+   ]
+  }
+ },
+ "time": "2026-11-30 07:37:07",
+ "stop_ids": [
+  151645
+ ],
+ "verdict": "PASS",
+ "fails": []
+}

@@ -1,0 +1,178 @@
+{
+ "name": "paligemma2_3b_v3",
+ "model": "google/paligemma2-3b-pt-224",
+ "args": {
+  "name": "paligemma2_3b_v3",
+  "model": "google/paligemma2-3b-pt-224",
+  "mode": "lora",
+  "batch": 1,
+  "gc": true,
+  "img": 384,
+  "overfit_steps": 300,
+  "overfit_lr": null,
+  "zs": 70,
+  "no_cpu_ref": false,
+  "out": "~/VLA_Wave1/tensor_tests"
+ },
+ "items": {
+  "T0_env": {
+   "status": "PASS",
+   "python": "3.12.16",
+   "torch": "2.15.0+cu132",
+   "transformers": "5.22.2",
+   "cuda": true,
+   "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  "T1_provenance": {
+   "status": "PASS",
+   "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+   "license": "gemma",
+   "safetensors": {
+    "model-00001-of-00002.safetensors": "34721034c2fae198",
+    "model-00002-of-00002.safetensors": "02bf50514615eeb6"
+   }
+  },
+  "T2_strict_load": {
+   "status": "PASS",
+   "n_missing": 0,
+   "n_unexpected": 0,
+   "n_mismatched": 0,
+   "missing": [],
+   "unexpected": [],
+   "params_total": 3032242416,
+   "model_type": "paligemma"
+  },
+  "T3_shape": {
+   "status": "PASS",
+   "logits": [
+    1,
+    268,
+    257216
+   ],
+   "dtype": "torch.bfloat16",
+   "encoder_decoder": false,
+   "prompt_prefix_stable": null
+  },
+  "T4_numeric": {
+   "status": "PASS",
+   "loss": 0.0227,
+   "ln_V": 12.458
+  },
+  "T6_consistency": {
+   "status": "PASS",
+   "repeat_max_diff": 0.0,
+   "batch_vs_single_max_diff": 0.0,
+   "same_argmax": true,
+   "note": "bf16 logits (~|30|): padding diff tolerance 1.0 and identical argmax"
+  },
+  "Z0_zeroshot": {
+   "status": "INFO",
+   "exact_match": 0.4,
+   "n": 70,
+   "per_family": {
+    "count": 0.4,
+    "exist": 0.6,
+    "color": 0.1,
+    "shape": 0.5,
+    "leftright": 0.4,
+    "nearest": 0.4,
+    "farthest": 0.4
+   },
+   "example": [
+    "blue",
+    "circle"
+   ]
+  },
+  "T7_reference": {
+   "status": "PASS",
+   "token_agreement": 1.0,
+   "gpu": [
+    "0",
+    "no"
+   ],
+   "cpu": [
+    "0",
+    "no"
+   ]
+  },
+  "T5_update": {
+   "status": "PASS",
+   "mode": "lora",
+   "params_trainable": 20766720,
+   "n_unchanged": 0,
+   "n_zero_grad_structural": 0,
+   "zero_grad": [],
+   "n_lost_update": 0,
+   "lost_update": [],
+   "n_frozen_changed": 0,
+   "trainable_dtypes": [
+    "torch.float32"
+   ]
+  },
+  "T8_resource": {
+   "status": "PASS",
+   "infer_latency_ms": 87.8,
+   "infer_peak_GiB": 7.089,
+   "train_peak_GiB": 6.702,
+   "batch": 1,
+   "gc": true
+  },
+  "T9_ckpt_restore": {
+   "status": "PASS",
+   "restored_max_diff": 0.0,
+   "perturbed_max_diff": 45.3125,
+   "file_MB": 79.3
+  },
+  "G4_overfit": {
+   "status": "PASS",
+   "first8": 2.2874,
+   "last8": 0.0,
+   "train_exact_match": 1.0,
+   "steps": 300,
+   "lr": 0.0002,
+   "curve": [
+    2.1798,
+    0.3194,
+    0.1615,
+    0.0004,
+    0.0,
+    0.0169,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "examples": [
+    [
+     "0",
+     "0"
+    ],
+    [
+     "no",
+     "no"
+    ],
+    [
+     "blue",
+     "blue"
+    ],
+    [
+     "circle",
+     "circle"
+    ],
+    [
+     "right",
+     "right"
+    ],
+    [
+     "gray",
+     "gray"
+    ]
+   ]
+  }
+ },
+ "time": "2026-12-02 07:41:04",
+ "stop_ids": [
+  1
+ ],
+ "verdict": "PASS",
+ "fails": []
+}
